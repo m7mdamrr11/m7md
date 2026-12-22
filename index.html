@@ -84,6 +84,11 @@ nav button{transition:none;background:none!important;min-height:52px}
 #gym{width:100%}
 #gym.on{background:#dbe7ff}
 section>div:empty{display:none}
+#remind{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px}
+.prog{height:10px;background:var(--line);border-radius:10px;overflow:hidden;margin:10px 0 4px}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a34a,#2457d6);transition:width .5s}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px}.chk input{width:22px;min-height:22px}
+#dua{margin-top:14px;text-align:center;background:#fff6dc;border-radius:14px;padding:12px}#dua p{color:var(--ink);font-size:1.1rem}
+#remind .row>button{flex:1}
 #gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 20px}
 #gate>div{width:100%;max-width:380px;margin:auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 12px 32px rgba(36,87,214,.15)}
 #gate #logo{width:80px;height:80px;margin:0 auto 8px}
@@ -103,11 +108,15 @@ section>div:empty{display:none}
 <p id="stats"></p>
 <div id="hero"><div id="ring"><b id="pct"></b></div><div><strong id="count"></strong><p id="left"></p><button id="cfg">عدّل التحدي</button></div>
 <div id="setup" hidden><label>البداية <input type="date" id="start"></label><label>المدة بالأيام <input type="number" id="len" min="7" max="365"></label></div></div>
+<div id="remind"><h2>تذكير النهارده</h2><div class="prog"><i id="bar1"></i></div><p id="bar1t"></p><div id="todo"></div>
+<div class="row"><button id="az0">أذكار الصباح</button><button id="az1">أذكار المساء</button></div>
+<div id="dua"><b>دعاء اليوم</b><p id="duaT"></p></div></div>
 <div id="grid"></div>
 
 <section><h2 id="dayTitle"></h2><p>الصلاة <b id="pc"></b></p><div class="five" id="prayers"></div></section>
 
-<section><h2>مهامي</h2><div class="row"><input id="newTask" placeholder="مهمة جديدة" aria-label="مهمة جديدة"><button id="addTask">إضافة المهمة</button></div><div id="tasks"></div>
+<section><h2>مهامي</h2><div class="row"><input id="newTask" placeholder="مهمة جديدة" aria-label="مهمة جديدة"><button id="addTask">إضافة المهمة</button></div><label class="chk"><input type="checkbox" id="urgent"> مهمة لازم تخلص النهارده</label>
+<div class="prog"><i id="bar2"></i></div><p id="bar2t"></p><div id="tasks"></div>
 <h2 style="margin-top:20px">أهداف بمدة</h2><div class="row"><input id="lgName" placeholder="الهدف" aria-label="الهدف"></div><div class="row"><input id="lgDays" type="number" min="1" placeholder="يخلص في كام يوم؟" aria-label="مدة الهدف بالأيام"><button id="addLg">إضافة الهدف</button></div><div id="lgs"></div></section>
 
 <section><h2>عاداتي النهارده</h2><div id="habits"><input id="water" type="number" min="0" step="any" placeholder="مياه" aria-label="المياه باللتر"><input id="quran" type="number" min="0" placeholder="قرآن" aria-label="صفحات القرآن"><input id="sleep" type="number" min="0" step="any" placeholder="نوم" aria-label="ساعات النوم"></div></section>
@@ -150,8 +159,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg'
 const keys=()=>Array.from({length:S.len||60},(_,i)=>{const d=date(S.start);d.setDate(d.getDate()+i);return iso(d)});
 const day=k=>S.days[k]||{p:[],g:[]};
 const edit=()=>S.days[sel]||(S.days[sel]={p:[],g:[]});
-function score(k){const d=day(k),total=6+S.goals.length;
-return (d.p.filter(Boolean).length+S.goals.filter(g=>d.g.includes(g.id)).length+(d.gym?1:0))/total}
+function score(k){const d=day(k),total=6;
+return (d.p.filter(Boolean).length+(d.gym?1:0))/total}
 function btn(text,on,fn){const b=document.createElement('button');b.textContent=text;b.className=on?'on':'';b.setAttribute('aria-pressed',!!on);b.onclick=fn;return b}
 function toggle(list,v){const i=list.indexOf(v);i<0?list.push(v):list.splice(i,1)}
 function draw(){
@@ -165,7 +174,7 @@ for(const k of past){if(score(k)<.5)break;streak++}
 const prayed=K.reduce((n,k)=>n+day(k).p.filter(Boolean).length,0),gym=K.filter(k=>day(k).gym).length;
 const now=K.filter(k=>k<=today).length;
 $('stats').innerHTML=[[now,'يوم من '+K.length],[streak,'متتالية'],[prayed,'صلاة'],[gym,'تمرين']].map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join('');
-drawStats(K,now);drawEx();drawTasks();drawGoals();drawWeights(K);
+drawStats(K,now);drawEx();drawTasks();drawGoals();drawWeights(K);drawRemind();
 const pc=Math.round(score(sel)*100),i=K.indexOf(sel)+1;
 $('pct').textContent=pc+'%';$('ring').style.background=`conic-gradient(var(--gold) ${pc}%,var(--line) 0)`;
 $('count').textContent=S.start>today?'التحدي لسه مبدأش':`اليوم ${i} من ${K.length}`;
@@ -225,7 +234,7 @@ $('tasks').replaceChildren(...L.map(t=>{const r=document.createElement('div');r.
 const b=btn(t.t,t.done,()=>{t.done=!t.done;save();draw()});if(t.done)b.classList.add('done');
 r.append(b,btn('حذف',false,()=>{S.tasks=S.tasks.filter(a=>a!==t);save();draw()}));return r}));
 if(!L.length)$('tasks').textContent='مفيش مهام. اكتب أول مهمة فوق.'}
-$('addTask').onclick=()=>{const t=$('newTask').value.trim();if(!t)return;(S.tasks||(S.tasks=[])).push({t,done:false});$('newTask').value='';save();draw()};
+$('addTask').onclick=()=>{const t=$('newTask').value.trim();if(!t)return;(S.tasks||(S.tasks=[])).push({t,done:false,imp:$('urgent').checked});$('urgent').checked=false;$('newTask').value='';save();draw()};
 $('newTask').onkeydown=e=>{if(e.key==='Enter')$('addTask').click()};
 ['water','quran','sleep'].forEach(f=>$(f).oninput=ev=>{edit()[f]=ev.target.value;save()});
 $('gym').onclick=()=>{const e=edit();e.gym=!e.gym;save();draw()};
@@ -240,7 +249,7 @@ $('cfg').onclick=()=>$('setup').hidden=!$('setup').hidden;
 $('len').onchange=e=>{S.len=Math.min(365,Math.max(7,Math.round(+e.target.value)||60));save();draw()};
 [['water','المياه (لتر)'],['quran','القرآن (صفحة)'],['sleep','النوم (ساعة)']].forEach(([f,n])=>{const inp=$(f),r=document.createElement('div');r.className='step';
 const s=document.createElement('span');s.textContent=n;
-const mk=(t,d)=>btn(t,false,()=>{const v=Math.max(0,(+inp.value||0)+d*(f==='water'?.25:1));inp.value=v;edit()[f]=v;save()});
+const mk=(t,d)=>btn(t,false,()=>{const v=Math.max(0,(+inp.value||0)+d*(f==='water'?.25:1));inp.value=v;edit()[f]=v;save();draw()});
 $('habits').append(r);inp.placeholder='0';r.append(s,mk('−',-1),inp,mk('+',1))});
 function row(text,value){const r=document.createElement('div');r.className='ar';const s=document.createElement('span'),b=document.createElement('b');s.textContent=text;b.textContent=value;r.append(s,b);return r}
 function drawGoals(){$('lgs').replaceChildren(...(S.lg||[]).map(g=>{const left=Math.round((date(g.due)-date(today))/864e5)+1;
@@ -252,10 +261,22 @@ function drawWeights(K){const w={};K.forEach((k,i)=>{const kg=parseFloat(day(k).
 let prev;$('weeks').replaceChildren(...Object.entries(w).map(([n,kg])=>{const d=prev===undefined?0:+(kg-prev).toFixed(1);prev=kg;return row(`الأسبوع ${n}`,`${kg} كجم${d?` (${d>0?'زاد':'نقص'} ${Math.abs(d)})`:''}`)}));
 const i=K.indexOf(today);$('wkMsg').textContent=i<0?'التسجيل متاح أيام التحدي بس.':w[Math.floor(i/7)+1]?'وزن الأسبوع ده متسجل.':'لسه مسجلتش وزن الأسبوع ده.'}
 $('addWk').onclick=()=>{const v=+$('wkKg').value;if(!(v>0)||!keys().includes(today))return $('wkKg').focus();(S.days[today]||(S.days[today]={p:[],g:[]})).kg=String(v);$('wkKg').value='';save();draw()};
+const DUA=['ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار','رب اشرح لي صدري ويسر لي أمري','رب زدني علما','ربنا لا تزغ قلوبنا بعد إذ هديتنا وهب لنا من لدنك رحمة إنك أنت الوهاب','ربنا أفرغ علينا صبرا وثبت أقدامنا','رب اجعلني مقيم الصلاة ومن ذريتي ربنا وتقبل دعاء','رب إني لما أنزلت إلي من خير فقير','لا إله إلا أنت سبحانك إني كنت من الظالمين','ربنا ظلمنا أنفسنا وإن لم تغفر لنا وترحمنا لنكونن من الخاسرين','حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم','اللهم أعني على ذكرك وشكرك وحسن عبادتك','اللهم إني أسألك الهدى والتقى والعفاف والغنى','يا مقلب القلوب ثبت قلبي على دينك','اللهم إني أعوذ بك من الهم والحزن، والعجز والكسل','اللهم إني أسألك علما نافعا ورزقا طيبا وعملا متقبلا','اللهم إنك عفو تحب العفو فاعف عني','ربنا اغفر لي ولوالدي وللمؤمنين يوم يقوم الحساب'];
+function drawRemind(){const d=day(today),L=S.tasks||[],done=L.filter(t=>t.done).length,pc=L.length?Math.round(done/L.length*100):0;
+[1,2].forEach(n=>{$('bar'+n).style.width=pc+'%';$('bar'+n+'t').textContent=L.length?`خلصت ${done} من ${L.length} مهام (${pc}%)`:'ضيف مهامك عشان خط الإنجاز يتحرك'});
+const r=L.filter(t=>t.imp&&!t.done).map(t=>'مهمة: '+t.t);
+(S.lg||[]).filter(g=>!g.done&&g.due<=today).forEach(g=>r.push('هدف ميعاده جه: '+g.t));
+const left=P.filter((_,i)=>!d.p[i]);if(left.length)r.push('الصلاة: '+left.join('، '));
+if(!d.gym)r.push('الجيم: لسه ما اتمرنتش');if(!(+d.quran>0))r.push('القرآن: اقرأ وردك');
+const az=d.az||[];['الصباح','المساء'].forEach((n,i)=>{$('az'+i).className=az[i]?'on':'';if(!az[i])r.push('أذكار '+n)});
+$('todo').replaceChildren(...r.map(x=>{const p=document.createElement('div');p.className='ar';p.textContent=x;return p}));
+if(!r.length)$('todo').textContent='خلصت كل حاجة النهارده، ربنا يتقبل.';
+$('duaT').textContent=DUA[Math.round(date(today)/864e5)%DUA.length]}
+[0,1].forEach(i=>$('az'+i).onclick=()=>{const d=S.days[today]||(S.days[today]={p:[],g:[]});(d.az||(d.az=[]))[i]=!d.az[i];save();draw()});
 const secs=[...document.querySelectorAll('main section')];
 secs[0].before($('dayTitle'));
 const TABS=[
-['اليوم',[0,2,3],'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],
+['اليوم',[0,2],'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],
 ['المهام',[1],'<path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>'],
 ['الجيم',[4],'<path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/>'],
 ['تقدمي',[5,6],'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
@@ -263,7 +284,7 @@ const TABS=[
 function show(t){
 draw();
 secs.forEach((s,i)=>s.hidden=!TABS[t][1].includes(i));
-[$('stats'),$('grid')].forEach(e=>e.hidden=t!==3);$('hero').hidden=t!==0;
+[$('stats'),$('grid')].forEach(e=>e.hidden=t!==3);$('hero').hidden=$('remind').hidden=t!==0;
 $('dayTitle').hidden=t===1||t===3;
 [...document.querySelector('nav').children].forEach((b,i)=>{b.className=i===t?'on':'';b.setAttribute('aria-current',i===t)});
 scrollTo(0,0)}
