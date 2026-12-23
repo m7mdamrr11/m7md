@@ -514,31 +514,52 @@ navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
 <style>
 nav button:nth-child(7){order:2}nav button{font-size:.68rem}
-#qText{font-family:'Amiri Quran','Amiri',serif;font-size:1.5rem;line-height:2.6;text-align:justify;color:var(--ink);margin-top:10px}
-#qText h3{text-align:center;color:var(--gold);font-size:1.2rem;margin:8px 0;border-block:1px solid var(--line)}
+#qText{font-family:'Amiri Quran','Amiri',serif;line-height:2.3;text-align:justify;text-align-last:center;margin:auto 0}#qText p{margin:0;text-align:center;color:#1f1a10}
+#qText h3{text-align:center;color:#7a5c14;font-size:1em;margin:4px 0;border:2px double #9a7b2f;border-radius:8px;background:#f3e8c6}
 .zk{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;text-align:center;font-size:1.1rem;line-height:2}
-.zk button{width:100%;margin-top:8px}.zk.fin{opacity:.5}
+.zk button{width:100%;margin-top:8px}.zk.fin{opacity:.5}.zk{white-space:pre-line}
+#mus{position:fixed;inset:0;z-index:25;background:#e9dfc4;display:flex;flex-direction:column;gap:6px;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+#qFrame{flex:1;min-height:0;display:flex;flex-direction:column;background:#fdf8e8;color:#1f1a10;border:5px double #9a7b2f;border-radius:10px;padding:6px 12px;max-width:620px;width:100%;margin:auto}
+#qHead{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;color:#7a5c14;border-bottom:1px solid #c9ad66}
+#qBody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+#qFoot{text-align:center;color:#7a5c14;border-top:1px solid #c9ad66}
+#qBar{display:flex;gap:8px;max-width:620px;width:100%;margin:0 auto}#qBar button{flex:1;background:#fdf8e8;color:#1f1a10;border-color:#9a7b2f}
 </style>
 <script>
 (()=>{const sec=document.createElement('section');
-sec.innerHTML='<div class="row"><button id="qTab0">المصحف</button><button id="qTab1">أذكار الصباح</button><button id="qTab2">أذكار المساء</button></div><div id="qBook"><p id="qCount"></p><div class="row"><select id="qSura" aria-label="السورة" style="min-height:44px;border-radius:12px;background:var(--card);color:var(--ink)"><option value="">اختار سورة</option></select><input id="qNum" type="number" min="1" max="604" aria-label="رقم الصفحة"></div><div id="qText"></div><div class="row"><button id="qPrev">السابقة</button><button id="qNext">قرأتها، التالية</button></div></div><div id="qZk"></div>';
+sec.innerHTML='<div class="row"><button id="qTab0">المصحف</button><button id="qTab1">أذكار الصباح</button><button id="qTab2">أذكار المساء</button></div><div id="qBook"><p id="qCount"></p><div class="row"><select id="qSura" aria-label="السورة" style="min-height:44px;border-radius:12px;background:var(--card);color:var(--ink)"><option value="">اختار سورة</option></select><input id="qNum" type="number" min="1" max="604" aria-label="رقم الصفحة"></div><div class="row"><button id="qOpen">افتح المصحف</button></div></div><div id="qZk"></div>';
 document.querySelector('main section:last-child').before(sec);const idx=secs.push(sec)-1,t=TABS.push(['القرآن',[idx]])-1,nb=document.createElement('button');
 nb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4a8 8 0 1 0 4 14A9 9 0 0 1 16 4z"/></svg>القرآن';document.querySelector('nav').append(nb);
+const mus=document.createElement('div');mus.id='mus';mus.hidden=true;
+mus.innerHTML='<div id="qFrame"><div id="qHead"><span id="qName"></span><span id="qJuz"></span></div><div id="qBody"><div id="qText"></div></div><div id="qFoot"></div></div><div id="qBar"><button id="qPrev">السابقة</button><button id="qClose">إغلاق</button><button id="qNext">قرأتها ‹</button></div>';
+document.body.append(mus);
+function fit(){if(mus.hidden)return;const box=$('qBody'),t=$('qText');let lo=12,hi=44;while(hi-lo>.5){const m=(lo+hi)/2;t.style.fontSize=m+'px';box.scrollHeight>box.clientHeight?hi=m:lo=m}t.style.fontSize=lo+'px'}
+addEventListener('resize',fit);
+document.fonts.addEventListener('loadingdone',fit);new ResizeObserver(fit).observe(mus.querySelector('#qBody'));
 const API='https://api.alquran.cloud/v1/';let mode=0,shown=0;
 const page=()=>S.qpage||1,dayNow=()=>S.days[today]||(S.days[today]={p:[],g:[]});
 async function get(u){const r=await fetch(API+u);if(!r.ok)throw 0;return(await r.json()).data}
 async function show_(){const n=page();$('qNum').value=n;$('qCount').textContent=`صفحة ${n} من 604 · قرأت النهارده ${(day(today).qp||[]).length} صفحة`;
 if(shown===n)return;shown=n;$('qText').textContent='بنحمّل الصفحة…';
-try{const d=await get(`page/${n}/quran-uthmani`);if(n!==page())return;const out=[];
-d.ayahs.forEach(a=>{if(a.numberInSurah===1||!out.length){const h=document.createElement('h3');h.textContent=a.surah.name;out.push(h)}out.push(document.createTextNode(`${a.text.trim()} ﴿${a.numberInSurah.toLocaleString('ar-EG')}﴾ `))});
-$('qText').replaceChildren(...out)}catch(e){shown=0;$('qText').textContent='ماقدرناش نحمّل الصفحة. محتاجة نت أول مرة بس.'}}
-const go=n=>{S.qpage=Math.min(604,Math.max(1,n));save();show_();scrollTo(0,0)};
+try{const d=await get(`page/${n}/quran-uthmani`);if(n!==page())return;const out=[],names=[];
+d.ayahs.forEach(a=>{if(!names.includes(a.surah.name))names.push(a.surah.name);let text=a.text.trim();
+if(a.numberInSurah===1){const s=document.createElement('h3');s.textContent=a.surah.name;out.push(s);
+if(a.surah.number!==1&&a.surah.number!==9){const w=text.split(' '),m=document.createElement('p');m.textContent=w.slice(0,4).join(' ');out.push(m);text=w.slice(4).join(' ')}}
+out.push(document.createTextNode(`${text} ﴿${a.numberInSurah.toLocaleString('ar-EG')}﴾ `))});
+$('qText').replaceChildren(...out);$('qName').textContent=names.join(' · ');$('qJuz').textContent=d.ayahs[0].juz?`الجزء ${d.ayahs[0].juz.toLocaleString('ar-EG')}`:'';$('qFoot').textContent=n.toLocaleString('ar-EG');
+requestAnimationFrame(fit);setTimeout(fit,400);document.fonts.ready.then(fit)}catch(e){shown=0;$('qText').textContent='ماقدرناش نحمّل الصفحة. محتاجة نت أول مرة بس.'}}
+const go=n=>{S.qpage=Math.min(604,Math.max(1,n));save();show_()};
+$('qOpen').onclick=()=>{mus.hidden=false;shown=0;show_()};$('qClose').onclick=()=>{mus.hidden=true;draw()};
+let x0=null;mus.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+mus.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(dx>60)$('qNext').click();else if(dx<-60)$('qPrev').click()});
 async function suras(){if($('qSura').length>1)return;try{(await get('surah')).forEach(s=>$('qSura').add(new Option(`${s.number}. ${s.name}`,s.number)))}catch(e){}}
 $('qSura').onchange=async e=>{if(!e.target.value)return;try{go((await get(`surah/${e.target.value}/quran-uthmani`)).ayahs[0].page)}catch(x){$('qText').textContent='محتاج نت عشان تنقل للسورة.'}};
 $('qNum').onchange=e=>go(+e.target.value||1);$('qPrev').onclick=()=>go(page()-1);
 $('qNext').onclick=()=>{if(shown!==page())return;const d=dayNow();d.qp=d.qp||[];if(!d.qp.includes(page())){d.qp.push(page());d.quran=(+d.quran||0)+1}go(page()+1)};
 const KURSI='اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ';
-const common=ev=>[[KURSI,1],['سورة الإخلاص والفلق والناس',3],[ev?'أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له':'أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له',1],
+const common=ev=>[[KURSI,1],['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ هُوَ اللَّهُ أَحَدٌ ﴿١﴾ اللَّهُ الصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ ﴿٤﴾',3],
+['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ﴿١﴾ مِن شَرِّ مَا خَلَقَ ﴿٢﴾ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ﴿٣﴾ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ﴿٤﴾ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ﴿٥﴾',3],
+['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ النَّاسِ ﴿١﴾ مَلِكِ النَّاسِ ﴿٢﴾ إِلَٰهِ النَّاسِ ﴿٣﴾ مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ﴿٤﴾ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ﴿٥﴾ مِنَ الْجِنَّةِ وَالنَّاسِ ﴿٦﴾',3],[ev?'أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له':'أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له',1],
 [ev?'اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير':'اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور',1],
 ['اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت',1],
 ['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',3],['رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبيا',3],['حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم',7],
