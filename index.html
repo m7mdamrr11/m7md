@@ -550,8 +550,7 @@ $('qText').replaceChildren(...out);$('qName').textContent=names.join(' · ');$('
 requestAnimationFrame(fit);setTimeout(fit,400);document.fonts.ready.then(fit)}catch(e){shown=0;$('qText').textContent='ماقدرناش نحمّل الصفحة. محتاجة نت أول مرة بس.'}}
 const go=n=>{S.qpage=Math.min(604,Math.max(1,n));save();show_()};
 $('qOpen').onclick=()=>{mus.hidden=false;shown=0;show_()};$('qClose').onclick=()=>{mus.hidden=true;draw()};
-let x0=null;mus.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
-mus.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(dx>60)$('qNext').click();else if(dx<-60)$('qPrev').click()});
+
 async function suras(){if($('qSura').length>1)return;try{(await get('surah')).forEach(s=>$('qSura').add(new Option(`${s.number}. ${s.name}`,s.number)))}catch(e){}}
 $('qSura').onchange=async e=>{if(!e.target.value)return;try{go((await get(`surah/${e.target.value}/quran-uthmani`)).ayahs[0].page)}catch(x){$('qText').textContent='محتاج نت عشان تنقل للسورة.'}};
 $('qNum').onchange=e=>go(+e.target.value||1);$('qPrev').onclick=()=>go(page()-1);
@@ -572,5 +571,22 @@ function paint(){[0,1,2].forEach(i=>$('qTab'+i).className=mode===i?'on':'');$('q
 const base=draw;draw=function(){base();paint()};
 nb.onclick=()=>{show(t);$('dayTitle').hidden=true;paint()}})();
 </script>
+<style>
+main{padding:10px 12px 96px;max-width:640px}
+header{padding:8px 12px;border-radius:16px}header h1{flex:none}#logo{width:40px;height:40px}header bdi{font-size:1rem;white-space:nowrap}
+#theme{min-height:36px;padding:2px 10px;font-size:.75rem}
+section,#hero,#remind{margin-top:12px!important;padding:14px!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:0 4px 14px rgba(36,87,214,.07)!important}
+h2{font-size:1.05rem!important;margin:0 0 8px!important}section h2:not(:first-child){margin-top:18px!important;padding-top:14px;border-top:1px solid var(--line)}
+p{font-size:.9rem}#dayTitle{font-size:1rem!important;margin:14px 0 0!important}
+button,input,select,textarea{min-height:44px;border-radius:12px;font-size:.95rem}input,textarea{min-width:0}
+.row{margin-top:8px;gap:8px;flex-wrap:wrap}.row>button{flex:0 0 auto}.row>input,.row>:first-child{flex:1 1 130px;min-width:0}.row>button:only-child,#qTab0,#qTab1,#qTab2,#ptLoc,#ptBell,#in,#up,#exp,#imp,#qPrev,#qNext{flex:1 1 0}
+#qSura{flex:1 1 150px;width:auto}#qNum{flex:0 0 90px;text-align:center}
+.three input{font-size:.85rem}.step input{flex:0 0 64px}.step button{flex:0 0 44px}
+#stats{gap:6px}#stats div{font-size:.72rem}#grid{grid-template-columns:repeat(7,1fr);gap:6px}
+nav{padding-inline:2px}nav button{min-width:0;font-size:.65rem!important;white-space:nowrap}nav svg{width:22px;height:22px}
+#install{margin-top:8px}
+body:has(nav button:first-child:not(.on)) :is(#install,#how){display:none!important}
+#qTab0,#qTab1,#qTab2{font-size:.85rem;padding-inline:4px}
+</style>
 </body>
 </html>
